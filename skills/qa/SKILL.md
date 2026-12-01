@@ -1,6 +1,6 @@
 ---
 name: qa
-description: QA pass over a commit range, hunting bugs, code quality, layered debt, performance and hollow tests; fresh fixers fix what is confirmed.
+description: QA pass over a commit range, hunting bugs, code quality, layered debt, performance and hollow tests; fresh fixers fix what is confirmed, and mistakes that repeat get corrected.
 disable-model-invocation: true
 argument-hint: <commit range, e.g. main~8..main>
 ---
@@ -15,7 +15,7 @@ The roles below (**ticket**, **map**, **findings log**, **check**, **targeted te
 
 Pin the range: the argument, else everything since the last commit whose message starts with `qa:`. Read `git log --oneline <range>`, `git diff --stat <range>`, and the tickets the commits name, including the debt their implementers noted under `## Debt seen`: those are leads for the hunt. Done when you can state the range's intent in two sentences.
 
-Ask once, now, where the fixes this pass makes are committed (see **integration**), and for permission to commit them there.
+Ask once, now, where the fixes and corrections this pass makes are committed (see **integration**), and for permission to commit them there.
 
 ## 2. Hunt
 
@@ -24,7 +24,7 @@ Spawn one read-only reviewer agent per lens, in parallel. Each gets the range, t
 - **Correctness**: bugs, the ticket's intent missed, error and edge paths, concurrency, data loss. Look past the diff: callers, wire formats, on-disk data and public surfaces the change also moves.
 - **Quality and performance**: the code must read as if designed with this requirement from the start. Flag the *layers* a patch leaves behind: shims, flags for an old path, the old way kept beside the new, duplicate paths, TODOs, workarounds where a restructure was due. Flag the opposite too: speculative generality, abstractions and options nothing needs. Also duplication, shallow modules, dead code, needless work or allocation on hot paths, and blocking calls on a UI thread or async runtime.
 - **Tests**: each new or changed test must fail when its behaviour breaks. Flag *tautological* tests (expected value computed the way the code computes it), *implementation-coupled* tests (break on a refactor, survive a behaviour change), and tests that assert nothing that matters. A hollow test is deleted, not patched: fewer, real tests.
-- **Map**: does the map still describe the system after this range? A structural change missing from it is a finding.
+- **Map**: does the map still describe the system after this range? A structural change missing from it is a finding. So is a doc line that copies a fact the code owns (a key list, a field list, a count): the fix points to the command or file that holds it, instead of updating the copy.
 
 Severity: **blocker** = the intended case is wrong; **should** = a real bug, or debt a future change will pay for; **nit** = everything else, including other paths, rare cases and small costs. Report a nit only when fixing it leaves the code better; style a formatter or linter could enforce is not a finding.
 
@@ -44,16 +44,23 @@ Then the full suite once; one fixer for its failures. A second review round runs
 
 ## 5. Log
 
-Append each confirmed finding to the findings log:
+A **class** is a short reusable name for the kind of mistake (`tautological-test`, `old-path-kept`, `blocking-io-on-ui-thread`); it is only useful if it recurs under one name. Print the classes already in the log with their counts first, and pick each finding's class from that list; coin a new one only when none fits. Then append each confirmed finding:
 
 ```
 <date> | <class> | <severity> | <file:line> | fixed|deleted|ticketed
 ```
 
-A **class** is a short reusable name for the kind of mistake (`tautological-test`, `old-path-kept`, `blocking-io-on-ui-thread`). Reuse a class already in the log before coining one; a class is only useful if it recurs under one name.
+## 6. Correct
+
+Take every class that repeats: two or more entries since its last `corrected` line, or ever when it has none. For each, one after another, spawn a fresh reviewer agent with the class, its log entries, the path to [`correct`'s SKILL.md](../correct/SKILL.md), and these rules, verbatim:
+
+> - **Method.** Follow that file's steps 1 to 3 for this class alone.
+> - **Architecture.** When the highest level that works is architecture, stop and report the change it needs instead of making it.
+> - **Git.** Leave every git state change to the coordinator.
+> - **Report:** the level and why each higher one doesn't work, the check with the proof that it fails on a past mistake, and for a class that repeated after a correction, why the earlier check missed.
+
+Commit each class as `qa: correct <class>`. An architecture correction becomes a ticket instead (the `/to-tickets` template, status `ready-for-agent`). Either way, append the class's `corrected` line as `correct`'s step 4 says, naming the check, commit or ticket.
 
 ## Report
 
-The range, findings by severity with their outcomes, tests deleted, tickets written, the suite result. End with:
-
-**Repeats:** each class now at two or more entries in the findings log and not yet corrected, which is the cue for `/correct`; or `none`.
+The range, findings by severity with their outcomes, tests deleted, tickets written, the suite result, and the classes corrected with their level and check or ticket.

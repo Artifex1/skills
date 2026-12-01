@@ -23,7 +23,7 @@ Done when you have the count, the time, the slow list and the areas.
 
 ## 2. Classify
 
-Spawn one read-only reviewer agent per area, in parallel. Each gets its area's source and tests, the slow tests in it, and these rules, verbatim:
+Spawn one read-only reviewer agent per area, in parallel. Each gets its area's source and tests, the slow tests in it, the checks the findings log names in its `corrected` lines, and these rules, verbatim:
 
 > - **Behaviours first.** List the area's behaviours as its public interface exposes them, and the tests that pin each one. A test is judged by what it pins that no other test does.
 > - **Cut** a test of one of these classes:
@@ -36,7 +36,7 @@ Spawn one read-only reviewer agent per area, in parallel. Each gets its area's s
 > - **Merge** example tests that differ only in their data into one table-driven or property test.
 > - **Lift** tests of an internal helper to the public interface when one test there pins what several below do.
 > - **Speed.** For each slow test, the cheaper way to pin the same behaviour: a shared fixture, a smaller input, fewer fuzz runs in the dev profile, a unit test in place of an end-to-end one.
-> - **Keep** regression tests (a test added in a bug-fix commit; check its `git log`), error and edge paths, invariants, and tests at interfaces something outside the area depends on. A regression case may move into a merged table; it stays a case.
+> - **Keep** regression tests (a test added in a bug-fix commit; check its `git log`), error and edge paths, invariants, tests at interfaces something outside the area depends on, and the correction checks you were given (each stops a mistake that repeated). A regression case may move into a merged table; it stays a case.
 > - **Evidence.** Each cut names the test that still pins its behaviour, or the class that says it pins nothing.
 > - **Read-only.** Change no file and no git state.
 > - **Report**, per action: the test, `cut`, `merge`, `lift` or `speed`, the class or reason, and the evidence. Kept tests go unlisted.
@@ -66,16 +66,14 @@ When the mutation baseline ran, run the mutation command again over the same sou
 
 ## 6. Log
 
-Append one line per class per area to the findings log, so `/correct` can count them:
+Print the classes already in the log with their counts first, and reuse one before the names above. Then append one line per class per area, so `/qa` can count them:
 
 ```
 <date> | <class> | should | <test file> | deleted ×<n>|merged ×<n>|restored ×<n>
 ```
 
-Reuse a class already in the log before the names above.
-
 ## Report
 
 Tests and wall time before and after; the mutation kill count before and after, or that none ran and which tool the stack could bind as **mutation**; cuts, merges and speedups by class with their commits; tests restored. End with:
 
-**Repeats:** each class now at two or more entries in the findings log and not yet corrected, which is the cue for `/correct`; or `none`.
+**Repeats:** each class now at two or more entries since its last `corrected` line, which the next `/qa` corrects (or `/correct` now); or `none`.

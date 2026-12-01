@@ -26,12 +26,13 @@ The brief is the ticket plus these rules, verbatim, with the role names resolved
 
 > - **Finished design.** The code you leave reads as if the design had always included this requirement: restructure what the change touches, delete the old way, and leave no shims, flags for the old path, duplicate paths or TODOs. Effort and time are not constraints; the proper design is always the one to build. Proper means as few pieces as the requirement needs: no abstraction, option or layer the ticket doesn't call for. Your scope is what the ticket touches; debt you see beyond it goes in your report.
 > - **Too big for the ticket.** When the proper design needs more than this ticket (a groundwork refactor, a change across many callers), stop and report what the groundwork is. The coordinator turns it into its own ticket.
-> - **Tests.** For a bug, first write a test that fails on the bug, then fix it. For new behaviour, test where the ticket's **Verify by:** says, through the public interface. For a refactor, the tests already there are the spec: add one only where none pins the behaviour you move, at the public interface, before the move. Expected values come from the ticket or a worked example, never recomputed the way the code computes them.
+> - **Tests.** For a bug, first write a test that fails on the bug, then fix it. For new behaviour, test where the ticket's **Verify by:** says, through the public interface. For a refactor, rewrite or move, first list what the old code did; before the move, each item has a test at the public interface pinning it: the one already there, or a new one where none does. Expected values come from the ticket or a worked example, never recomputed the way the code computes them.
 > - **Test runs.** The check, then only the targeted tests you wrote or directly touched. The full suite runs once after the batch.
+> - **Mutation.** When the workflow binds a mutation command, run it on your diff. A mutant that survives on a changed line is a missing or hollow test: add the test, or report the mutant as equivalent, with why.
 > - **Departures.** When the work needs something other than what the ticket, an ADR, or the code being ported implies (including layout and structure when porting), stop and report the choice with its options, and the one you'd pick, instead of making it.
 > - **Map.** When your change makes the map wrong, update it in the same change.
 > - **Git.** Leave every git state change to the coordinator.
-> - **Report:** what changed, tests added and run, each map edit with a one-line reason, departures, groundwork needed, debt seen beyond the scope, anything left undone.
+> - **Report:** what changed, tests added and run, mutants reported as equivalent, each map edit with a one-line reason, departures, groundwork needed, debt seen beyond the scope, anything left undone.
 
 Then the main thread:
 

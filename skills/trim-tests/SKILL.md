@@ -1,6 +1,6 @@
 ---
 name: trim-tests
-description: Cut a test suite back to the tests that catch bugs: delete the hollow and redundant, merge the repetitive, speed up the slow.
+description: Cut a test suite back to the tests that catch bugs; delete the hollow and redundant, merge the repetitive, speed up the slow.
 disable-model-invocation: true
 argument-hint: "[path or module; default the full suite]"
 ---

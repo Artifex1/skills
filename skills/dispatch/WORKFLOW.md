@@ -1,6 +1,6 @@
 # Workflow
 
-The binding between the ticket-flow skills (`to-tickets`, `dispatch`, `inbox`, `qa`, `correct`, `grill`, `improve-codebase-architecture`) and one repo. The skills name **roles**; this file says where each role lives here and which commands run. Copy it to `docs/agents/workflow.md` and replace every example with this repo's answer.
+The binding between the ticket-flow skills (`to-tickets`, `dispatch`, `inbox`, `qa`, `correct`, `trim-tests`, `grill`, `improve-codebase-architecture`) and one repo. The skills name **roles**; this file says where each role lives here and which commands run. Copy it to `docs/agents/workflow.md` and replace every example with this repo's answer.
 
 ## Tracker
 
@@ -27,6 +27,7 @@ The binding between the ticket-flow skills (`to-tickets`, `dispatch`, `inbox`, `
 - **Check**: the cheapest command that sees the whole change set. _e.g._ `cargo check`, `tsc --noEmit`.
 - **Targeted test**: tests of one area. _e.g._ `cargo test -p <crate> <filter>`, `vitest run <path>`.
 - **Full suite**: _e.g._ `cargo test --workspace`, `pnpm test`.
+- **Mutation** (optional): mutation testing over a set of source files, for `trim-tests`. Leave it unbound when the stack has no tool or it runs too long. _e.g._ `cargo mutants -p <crate>`, `npx stryker run`, `forge test --mutate <file>`, `slither-mutate`.
 
 ## Git
 

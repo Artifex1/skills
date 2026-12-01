@@ -27,6 +27,7 @@ The ticket-flow skills name roles (ticket, open decision, findings log, map, com
 | Answer the decisions a run made for you while you were away | `/inbox` | you |
 | Review what was built: bugs, debt, performance, hollow tests | `/qa` | you |
 | Stop a mistake QA keeps finding (when `/qa` reports **Repeats**) | `/correct` | you |
+| Cut a bloated test suite back to the tests that catch bugs | `/trim-tests` | you |
 | Find structural friction worth refactoring | `/improve-codebase-architecture` | you |
 | Work at pace: change in bulk, test where it has leverage | `/chopchop` | you |
 | Have the last message re-pitched in plain words | `/wait-what` | you |
@@ -35,7 +36,7 @@ The ticket-flow skills name roles (ticket, open decision, findings log, map, com
 | Research a question against primary sources | `research` | agent or you |
 | Write or edit a skill or an agent instruction file | `writing-for-agents` | agent or you |
 
-The usual loop: `/grill` → `/to-tickets` → `/dispatch` → `/inbox` → `/qa` → `/correct` when repeats show up, and `/improve-codebase-architecture` now and then. Skills marked "you" set `disable-model-invocation: true`: they start only when typed, so their descriptions cost the agent no context until used. A harness that ignores that field lets the agent reach them too.
+The usual loop: `/grill` → `/to-tickets` → `/dispatch` → `/inbox` → `/qa` → `/correct` when repeats show up, and `/improve-codebase-architecture` and `/trim-tests` now and then. Skills marked "you" set `disable-model-invocation: true`: they start only when typed, so their descriptions cost the agent no context until used. A harness that ignores that field lets the agent reach them too.
 
 ## Where they come from
 

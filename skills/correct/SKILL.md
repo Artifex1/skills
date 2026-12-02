@@ -12,7 +12,7 @@ The **findings log**, **check** and **targeted test** roles are bound in `docs/a
 
 ## 1. Pick the classes
 
-A class **repeats** when the findings log holds two or more entries for it since its last `corrected` line, or ever when it has none. Take every class that repeats, and read the code behind its entries until you can describe the mistake's shape in one sentence.
+A class **repeats** when the findings log holds two or more entries for it since its last `corrected` line, or ever when it has none. A `reopened` line after the `corrected` one (its check was deleted) makes it repeat at once. Take every class that repeats, and read the code behind its entries until you can describe the mistake's shape in one sentence.
 
 A class that repeats after a correction is the stronger signal: the earlier check missed. Find out why (its path is gone, it scans too narrowly, the mistake took a new route), then move up a level or widen the check.
 
@@ -20,7 +20,7 @@ A class that repeats after a correction is the stronger signal: the earlier chec
 
 1. **Architecture**: one owner per piece of state, one supported way per task; hide internals so the wrong import fails to compile; delete the old way an agent would copy.
 2. **Types**: make the bad state unwritable.
-3. **A check the build enforces, whose error names the fix**: a crate or package boundary, private visibility, a dependency rule, or a linter rule (Clippy's `disallowed-methods` and `disallowed-types`, ESLint's `no-restricted-imports`, a Semgrep rule run by the check). Write it as an allowlist that names where the thing may happen ("only `tile/ui/` builds a `Button`"), so a new route to the mistake fails too. Fix or explicitly allow the existing occurrences. The build and the linter hold these rules; a test that reads the source would be one more test to keep green, so the test suite holds behaviour only.
+3. **A check the build enforces, whose error names the fix**: a crate or package boundary, private visibility, a dependency rule, or a linter rule (Clippy's `disallowed-methods` and `disallowed-types`, ESLint's `no-restricted-imports`, a Semgrep rule run by the check). Write it as an allowlist that names where the thing may happen ("only `tile/ui/` builds a `Button`"), so a new route to the mistake fails too. Fix or explicitly allow the existing occurrences.
 4. **A behaviour test**, one, at the public interface, covering code no other test covers.
 5. **AGENTS.md or docs**, last, and only for judgement calls: nothing fails when an agent skips them.
 

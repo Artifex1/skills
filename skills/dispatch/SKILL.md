@@ -9,7 +9,7 @@ argument-hint: <feature or ticket ids>
 
 Implement a batch of tickets with implementer agents while the main thread only coordinates. Work at the `/chopchop` pace: quality first, every turn moving the batch toward done.
 
-The roles below (**ticket**, **status**, **open decision**, **map**, **check**, **targeted test**, **full suite**, **coverage**, **integration**, **implementer**, **reviewer**) are bound in `docs/agents/workflow.md`. If that file is missing, set it up with the user from [WORKFLOW.md](WORKFLOW.md) before anything else.
+The roles below (**ticket**, **status**, **open decision**, **map**, **check**, **targeted test**, **full suite**, **integration**, **implementer**, **reviewer**) are bound in `docs/agents/workflow.md`. If that file is missing, set it up with the user from [WORKFLOW.md](WORKFLOW.md) before anything else.
 
 ## Start
 
@@ -26,13 +26,14 @@ The brief is the ticket plus these rules, verbatim, with the role names resolved
 
 > - **Finished design.** The code you leave reads as if the design had always included this requirement: restructure what the change touches, delete the old way, and leave no shims, flags for the old path, duplicate paths or TODOs. Effort and time are not constraints; the proper design is always the one to build. Proper means as few pieces as the requirement needs: no abstraction, option or layer the ticket doesn't call for. Your scope is what the ticket touches; debt you see beyond it goes in your report.
 > - **Too big for the ticket.** When the proper design needs more than this ticket (a groundwork refactor, a change across many callers), stop and report what the groundwork is. The coordinator turns it into its own ticket.
-> - **Tests.** One test per ticket, at the seam the ticket's **Verify by:** names, through the public interface. For a bug, write it first and watch it fail on the bug, then fix. A refactor, rewrite or move keeps the tests already there and adds a test only for behaviour of the old code that no test runs (the **coverage** command shows it). Every test you write covers code no other test covers and runs it: a CLI command, a socket call, a Tile's state after its keys. Its expected values come from the ticket or a worked example, never recomputed the way the code computes them. Snapshots, tests of layout, wording or key lists, and tests that read the source or docs are out.
+> - **Tests are a cost.** Every test is code each later change reads, runs and keeps green, so the default is no new test. Write one only when the ticket's **Verify by:** asks for it, or your change adds behaviour no existing test runs (read the tests at that seam to find out). Then write one, at the seam **Verify by:** names, through the public interface, that runs the code and checks its result: a CLI command's output, a public function's return, a component's state after input. Its expected values come from the ticket or a worked example, never recomputed the way the code computes them.
+> - **Bugs and refactors.** They add no test. Reproduce a bug with a failing test, fix it, then delete the test unless it runs code no other test runs. A test that breaks while behaviour stays the same is pinned to internals: delete it, don't fix it.
+> - **Never** snapshots, tests of layout, wording or key lists, or tests that read the source or docs.
 > - **Test runs.** The check, then only the targeted tests you wrote or directly touched. The full suite runs once after the batch.
-> - **Coverage.** When the workflow binds coverage, run your targeted tests under it. A changed line no test runs is covered by your one test when it lies on that test's path; otherwise it stays uncovered, and your report names it.
 > - **Departures.** When the work needs something other than what the ticket, an ADR, or the code being ported implies (including layout and structure when porting), stop and report the choice with its options, and the one you'd pick, instead of making it.
 > - **Map.** When your change makes the map wrong, update it in the same change.
 > - **Git.** Leave every git state change to the coordinator.
-> - **Report:** what changed, the test added and the tests run, changed lines left uncovered, each map edit with a one-line reason, departures, groundwork needed, debt seen beyond the scope, anything left undone.
+> - **Report:** what changed, the test added and the behaviour only it runs (or none), tests deleted and why, the tests run, each map edit with a one-line reason, departures, groundwork needed, debt seen beyond the scope, anything left undone.
 
 Then the main thread:
 

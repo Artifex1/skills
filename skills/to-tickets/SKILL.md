@@ -36,7 +36,7 @@ Break the work into **tracer bullet** tickets.
 
 Give each ticket its **blocking edges**: the other tickets that must complete before it can start. A ticket with no blockers can start immediately.
 
-Give each ticket a **Verify by:** line: the public behaviour that proves it works and the seam where it is tested (a CLI command's output, a crate's public function, a protocol round-trip). This is where tests get agreed, while the user is present; `/dispatch`'s implementers test exactly there and nowhere deeper.
+Give each ticket a **Verify by:** line: how we know it works. Every test is code each later change reads, runs and keeps green, so a new test is the exception. Most tickets are proven by the existing tests that already run the path, the types, or one command to run once and read (a CLI invocation and its output). Name a new test only when the ticket adds behaviour no test runs, with the seam where it sits (a CLI command's output, a crate's public function, a protocol round-trip). This is where tests get agreed, while the user is present; `/dispatch`'s implementers write one exactly there and nowhere deeper, or none.
 
 **Wide refactors are the exception to vertical slicing.** A **wide refactor** is one mechanical change (rename a column, retype a shared symbol) whose **blast radius** fans across the whole codebase, so a single edit breaks thousands of call sites at once and no vertical slice can land green. Don't force it into a tracer bullet; sequence it as **expand–contract**. First expand: add the new form beside the old so nothing breaks. Then migrate the call sites over in batches sized by blast radius (per package, per directory), each batch its own ticket blocked by the expand, keeping CI green batch to batch because the old form still exists. Finally contract: delete the old form once no caller remains, in a ticket blocked by every migrate batch. When even the batches can't stay green alone, keep the sequence but let them share an integration branch that all block a final integrate-and-verify ticket; green is promised only there.
 
@@ -47,12 +47,12 @@ Present the proposed breakdown as a numbered list. For each ticket, show:
 - **Title**: short descriptive name
 - **Blocked by**: which other tickets (if any) must complete first
 - **What it delivers**: the end-to-end behaviour this ticket makes work
-- **Verify by**: the behaviour and seam that prove it
+- **Verify by**: what proves it: existing tests, a command run once, or a new test at a named seam
 
 Ask the user:
 
 - Does the granularity feel right? (too coarse / too fine)
-- Is each **Verify by** the right place to test?
+- Does each **Verify by** that names a new test need one, or do existing tests or a one-off run already prove it?
 - Are the blocking edges correct: does each ticket only depend on tickets that genuinely gate it?
 - Should any tickets be merged or split further?
 
@@ -72,7 +72,7 @@ Work the **frontier**: any ticket whose blockers are all done. For a purely line
 
 **What to build:** the end-to-end behaviour this ticket makes work, from the user's perspective, not a layer-by-layer implementation list.
 
-**Verify by:** the public behaviour that proves this works, and the seam where it is tested.
+**Verify by:** what proves this works: the existing tests that run it, a command to run once, or a new test and the seam where it sits.
 
 **Blocked by:** the ids/titles of the tickets that gate this one, or "None (can start immediately)".
 

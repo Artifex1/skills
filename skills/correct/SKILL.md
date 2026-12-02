@@ -20,15 +20,15 @@ A class that repeats after a correction is the stronger signal: the earlier chec
 
 1. **Architecture**: one owner per piece of state, one supported way per task; hide internals so the wrong import fails to compile; delete the old way an agent would copy.
 2. **Types**: make the bad state unwritable.
-3. **A check whose error names the fix**: a test that scans the source for the pattern, or a linter rule. Write it as an allowlist that names where the thing may happen ("only `tile/ui/` builds a `Button`"), so a new route to the mistake fails too. Fix or explicitly allow the existing occurrences.
-4. **A behaviour test.**
+3. **A check the build enforces, whose error names the fix**: a crate or package boundary, private visibility, a dependency rule, or a linter rule (Clippy's `disallowed-methods` and `disallowed-types`, ESLint's `no-restricted-imports`, a Semgrep rule run by the check). Write it as an allowlist that names where the thing may happen ("only `tile/ui/` builds a `Button`"), so a new route to the mistake fails too. Fix or explicitly allow the existing occurrences. The build and the linter hold these rules; a test that reads the source would be one more test to keep green, so the test suite holds behaviour only.
+4. **A behaviour test**, one, at the public interface, covering code no other test covers.
 5. **AGENTS.md or docs**, last, and only for judgement calls: nothing fails when an agent skips them.
 
 Done for a class when its level is chosen and you can say why each higher level doesn't work.
 
 ## 3. Prove
 
-Every new check must fail on a real past mistake from the log: reintroduce it, watch the check fail with an error that names the fix, revert. Run only the checks you added, as targeted tests. Ask once for permission to commit, then commit one class per commit.
+Every new check must fail on a real past mistake from the log: reintroduce it, watch the check fail with an error that names the fix, revert. Run the check, and the targeted test when the level is a behaviour test. Ask once for permission to commit, then commit one class per commit.
 
 ## 4. Mark
 

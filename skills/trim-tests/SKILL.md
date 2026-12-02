@@ -11,14 +11,14 @@ This is a **purge**. The user has already decided it: a suite at a ratio near 1:
 
 Run it straight through. The numbers decide what stays, so there is nothing to ask the user and nothing to soften: a test stays because it covers lines no other kept test covers, and every other test goes, whatever it was meant to guard. Deleting is the job, and `git revert` is the safety net. Report the cut at the end.
 
-The roles below (**check**, **full suite**, **coverage**, **integration**, **findings log**) are bound in `docs/agents/workflow.md`. If that file is missing, set it up with the user from [`dispatch`'s WORKFLOW.md](../dispatch/WORKFLOW.md) first. Commit where **integration** says.
+The roles below (**check**, **full suite**, **coverage**, **ratio**, **integration**, **findings log**) are bound in `docs/agents/workflow.md`. If that file is missing, set it up with the user from [`dispatch`'s WORKFLOW.md](../dispatch/WORKFLOW.md) first. Commit where **integration** says.
 
 ## 1. Measure
 
 Record the baseline:
 
 - **Tests**: the count and the full suite's wall time.
-- **Ratio**: test lines over code lines. Test lines are every test file, test folder and helper (`testing.rs`, `tests/common`) plus every inline test module (in Rust, from its `#[cfg(test)] mod` line to its end). Code lines are everything else in the source tree.
+- **Ratio**: test lines over code lines, with the **ratio** command. Test lines are every test file, test folder and helper (`testing.rs`, `tests/common`) plus every inline test module (in Rust, from its `#[cfg(test)] mod` line to its end). Code lines are everything else in the source tree. When the workflow binds no ratio command, write that count as a script in the repo and bind it.
 - **Coverage**: line coverage of code lines only, with the **coverage** command. Inline test modules always run, so leave their lines out or the number is inflated.
 
 Done when you have four numbers: test count, wall time, ratio and coverage.

@@ -27,8 +27,8 @@ The binding between the ticket-flow skills (`to-tickets`, `dispatch`, `inbox`, `
 - **Check**: the cheapest command that sees the whole change set. _e.g._ `cargo check`, `tsc --noEmit`.
 - **Targeted test**: tests of one area. _e.g._ `cargo test -p <crate> <filter>`, `vitest run <path>`.
 - **Full suite**: _e.g._ `cargo test --workspace`, `pnpm test`.
-- **Mutation** (optional): mutation testing over a diff, for `dispatch`'s implementers. It runs on every ticket, so leave it unbound when the stack has no tool or it runs too long. _e.g._ `cargo mutants --in-diff <diff>`, `npx stryker run --incremental`, `mutmut`, `forge test --mutate <file>`, `slither-mutate`.
-- **Coverage**: line coverage of the full suite, and the floor the suite keeps, for `trim-tests`. _e.g._ `cargo llvm-cov nextest --workspace --summary-only`, `pytest --cov`, `vitest run --coverage`; floor 90%.
+- **Coverage**: line coverage of the code, over the full suite or a targeted run, and the floor the suite keeps; for `dispatch`'s implementers, `qa` and `trim-tests`. _e.g._ `cargo llvm-cov nextest --workspace --summary-only`, `pytest --cov`, `vitest run --coverage`; floor 90%, never under 80%.
+- **Ratio**: the command that counts test lines over code lines (inline test modules count as test), and the limit the suite stays under; for `qa` and `trim-tests`. _e.g._ a script in the repo, `tools/test-ratio`; limit 0.3.
 
 ## Git
 

@@ -1,79 +1,109 @@
 ---
 name: trim-tests
-description: Cut a test suite back to the tests that catch bugs; delete the hollow and redundant, merge the repetitive, speed up the slow.
+description: Purge a test suite to a coverage-chosen core of about 0.3 lines of test per line of code, every survivor covering lines no other covers.
 disable-model-invocation: true
-argument-hint: "[path or module; default the full suite]"
+argument-hint: "[coverage floor, default 90%; path or crate, default the full suite]"
 ---
 
 # Trim tests
 
-A test earns its place by failing when behaviour breaks. Agents write tests for every change, refactors included, so the suite grows while what it catches stays flat, and each later refactor pays for tests pinned to the old internals. This pass cuts the suite back to the tests that catch bugs and makes the survivors fast. Cut boldly: each area lands as its own commit, so any cut is one revert away, and the report shows what went.
+This is a **purge**. The user has already decided it: a suite at a ratio near 1:1 costs more to keep green than it catches, and they want it cut to a **core** of about **0.3 lines of test per line of code** while line coverage stays at the **floor** (the argument, else 90%; 80% is still acceptable when the ratio needs it). Expect to delete about two-thirds of the test code and two-thirds or more of the tests. On a 1,650-test Rust suite this pass kept 495 tests, cut test code from 70k to 25k lines, and moved coverage from 92.1% to 89.4%. That size of cut is the target.
 
-The roles below (**check**, **targeted test**, **full suite**, **mutation**, **integration**, **findings log**, **implementer**, **reviewer**) are bound in `docs/agents/workflow.md`. If that file is missing, set it up with the user from [`dispatch`'s WORKFLOW.md](../dispatch/WORKFLOW.md) first.
+Run it straight through. The numbers decide what stays, so there is nothing to ask the user and nothing to soften: a test stays because it covers lines no other kept test covers, and every other test goes, whatever it was meant to guard. Deleting is the job, and `git revert` is the safety net. Report the cut at the end.
+
+The roles below (**check**, **full suite**, **coverage**, **integration**, **findings log**) are bound in `docs/agents/workflow.md`. If that file is missing, set it up with the user from [`dispatch`'s WORKFLOW.md](../dispatch/WORKFLOW.md) first. Commit where **integration** says.
 
 ## 1. Measure
 
-Pin the scope: the argument, else the full suite. Run it once with the runner's per-test timings and record the baseline: test count, wall time, and the slow tests that make up most of that time. Split the scope into **areas**, one module or group of test files each.
+Record the baseline:
 
-When the workflow binds a **mutation** command, start it now in the background over the scope's source: its kill count is the baseline step 5 compares against. Without one, the pass runs on evidence alone.
+- **Tests**: the count and the full suite's wall time.
+- **Ratio**: test lines over code lines. Test lines are every test file, test folder and helper (`testing.rs`, `tests/common`) plus every inline test module (in Rust, from its `#[cfg(test)] mod` line to its end). Code lines are everything else in the source tree.
+- **Coverage**: line coverage of code lines only, with the **coverage** command. Inline test modules always run, so leave their lines out or the number is inflated.
 
-Ask once, now, where the trim's commits go (see **integration**), and for permission to commit there.
+Done when you have four numbers: test count, wall time, ratio and coverage.
 
-Done when you have the count, the time, the slow list and the areas.
+## 2. Cover each test
 
-## 2. Classify
+Measure which code lines each test runs, by itself:
 
-Spawn one read-only reviewer agent per area, in parallel. Each gets its area's source and tests, the slow tests in it, the checks the findings log names in its `corrected` lines, and these rules, verbatim:
+1. Build the suite instrumented for coverage, together with every binary the tests start as a child process (a daemon, the CLI under test): their lines count too.
+2. List every test with the runner (`cargo nextest list --message-format json` gives each test's binary and working folder).
+3. Run every test alone, in parallel, each writing its profiles into a folder of its own, with a per-process name so child processes keep their own file (`LLVM_PROFILE_FILE=<dir>/<test>/%p-%m.profraw`). Unset anything that makes the runner share a build between tests.
+4. Turn each test's profiles into the set of `file:line` it ran (`llvm-profdata merge` then `llvm-cov export -format=lcov` over every instrumented binary), keeping code lines only.
+5. Map each listed test to its function in the source with a parser (in Rust, `syn` with `proc-macro2`'s `span-locations`), which also gives its exact line range, attributes and doc comment included. Tests a macro generates have no function of their own: keep them.
 
-> - **Behaviours first.** List the area's behaviours as its public interface exposes them, and the tests that pin each one. A test is judged by what it pins that no other test does.
-> - **Cut** a test of one of these classes:
->   - `refactor-echo-test`: tests a piece split out of something whose tests already pin it.
->   - `implementation-coupled-test`: mocks internals, counts calls or reads private state; it breaks on a refactor and survives a behaviour change.
->   - `tautological-test`: its expected value is computed the way the code computes it.
->   - `empty-test`: asserts only that nothing throws, or snapshots everything.
->   - `duplicate-test`: pins exactly what another test pins; keep the one nearest the public interface.
->   - `platform-test`: pins the language or framework (getters, derives, plain serialization).
-> - **Merge** example tests that differ only in their data into one table-driven or property test.
-> - **Lift** tests of an internal helper to the public interface when one test there pins what several below do.
-> - **Speed.** For each slow test, the cheaper way to pin the same behaviour: a shared fixture, a smaller input, fewer fuzz runs in the dev profile, a unit test in place of an end-to-end one.
-> - **Keep** regression tests (a test added in a bug-fix commit; check its `git log`), error and edge paths, invariants, tests at interfaces something outside the area depends on, and the correction checks you were given (each stops a mistake that repeated). A regression case may move into a merged table; it stays a case.
-> - **Evidence.** Each cut names the test that still pins its behaviour, or the class that says it pins nothing.
-> - **Read-only.** Change no file and no git state.
-> - **Report**, per action: the test, `cut`, `merge`, `lift` or `speed`, the class or reason, and the evidence. Kept tests go unlisted.
+Done when every test has a line set and a line range, and you know the coverage of the union of all line sets.
 
-## 3. Confirm
+## 3. Choose the core
 
-Check each cut's evidence yourself: the named test pins the behaviour, or the class fits. Drop a cut whose evidence doesn't hold. Done when every action left has evidence that holds.
+First take out the tests that go whatever they cover:
+
+- `source-scan-test`: reads the source tree, the docs or the manifests instead of running code (guards on names, wording, layering, file lengths, which tests exist).
+- `snapshot-test`: compares stored output (snapshot files and their dependency).
+- `text-match-test` whose only assertions are the drawn text of a screen, a footer, a help panel or a key list.
+
+Then pick the core from what is left with a weighted greedy set cover: repeatedly take the test with the most not-yet-covered lines per line of its own length, until the chosen tests cover the floor. Every test in the core then covers lines no earlier pick did.
+
+Estimate the ratio: the core's test lines, plus the helpers they use, over code lines. Above about 0.33, lower the floor a step (88%, then 85%) and pick again.
+
+Done when you have a keep list that reaches the floor and an estimated ratio near 0.3.
 
 ## 4. Cut
 
-Fresh implementer agents, one area each, one after another in the checkout. Each gets its area's confirmed actions and these rules, verbatim:
+Delete everything outside the keep list, by the exact line ranges from step 2, never by brace counting (string literals hold braces):
 
-> - **Tests only.** Apply the listed cuts, merges, lifts and speedups; production code stays as it is.
-> - **Every case survives a merge**: each case of the originals is a row in the table.
-> - **Expected values** come from the originals, never recomputed the way the code computes them.
-> - **Test runs.** The check, then the area's targeted tests, green.
-> - **Git.** Leave every git state change to the coordinator.
-> - **Report:** what you applied, and what you didn't with why.
+- Each file's deletions go bottom-up, and before any other edit to that file, so the line numbers still hold.
+- Whole test files that are cut go with their `mod` declarations.
+- Snapshot folders go, and the snapshot library leaves the manifests.
 
-Commit each area as `trim: <area>: <n> cut, <n> merged, <n> sped up`.
+Done when only the core's tests are left in the tree.
 
-## 5. Verify
+## 5. Clean
 
-Run the full suite once; one fixer for its failures. Record the new count and wall time.
+The cut leaves helpers, fixtures and imports nothing uses. With warnings as errors, loop on the **check** until it is clean:
 
-When the mutation baseline ran, run the mutation command again over the same source. A mutant killed at baseline that survives now marks a cut that pinned something: restore that test, or write a better one at the public interface, and commit it as `trim: restore <test>`.
+- Delete each unused item the compiler names (a helper, a constant, a fixture's field and its initialiser, a test-only method in production code), found by its range from the parser. A struct goes with its `impl` blocks.
+- Apply the compiler's machine-applicable fixes for unused imports, variables and `mut`.
+- Delete each test file and test module left with no test, with its declaration.
+- Keep the data files the core still reads: fixtures, fake binaries, sample sources.
 
-## 6. Log
+Done when the **check** passes with every warning on.
 
-Print the classes already in the log with their counts first, and reuse one before the names above. Then append one line per class per area, so `/qa` can count them:
+## 6. Verify
+
+Run the **full suite**, then the **coverage** command. If coverage is under the floor, restore from git the cut tests that cover the most missing lines until it is back. Recompute the ratio.
+
+Done when the suite is green, coverage is at or above the floor, and the ratio is near 0.3.
+
+## 7. Rewrite the rules
+
+The suite grows back unless the rules change with it. In the repo's agent instructions (`AGENTS.md`, `CLAUDE.md`), make the test section say:
+
+- Tests stay at about 0.3 lines per line of code, with coverage at the floor.
+- A test earns its place by covering logic no other test covers.
+- A feature gets one test, at the interface the person or program uses.
+- No snapshots, and no tests of layout, wording, key lists or the source.
+
+Delete every mention of the deleted guards and the snapshot review from the docs, the code comments and `docs/agents/workflow.md`, and record the new suite time there.
+
+Commit the purge and the rules together as `trim: purge to <n> tests, ratio <before>→<after>, coverage <before>→<after>`.
+
+## 8. Log
+
+Append one line per class to the **findings log**, so `/qa` can count them:
 
 ```
-<date> | <class> | should | <test file> | deleted ×<n>|merged ×<n>|restored ×<n>
+<date> | <class> | should | <scope> | deleted ×<n>
 ```
+
+The classes are `redundant-test` (outside the core: covered nothing a kept test does not), `source-scan-test`, `snapshot-test` and `text-match-test`.
 
 ## Report
 
-Tests and wall time before and after; the mutation kill count before and after, or that none ran and which tool the stack could bind as **mutation**; cuts, merges and speedups by class with their commits; tests restored. End with:
+Before and after for: test count, wall time, test lines, code lines, ratio, and coverage overall and per crate or package. Then:
 
-**Repeats:** each class now at two or more entries since its last `corrected` line, which the next `/qa` corrects (or `/correct` now); or `none`.
+- the floor used and why, if it moved;
+- the deleted guard files, by name;
+- the tests restored in step 6;
+- rules that only a deleted guard enforced, which nothing checks now.

@@ -27,7 +27,7 @@ The ticket-flow skills name roles (ticket, open decision, findings log, map, com
 | Answer the decisions a run made for you while you were away | `/inbox` | you |
 | Review what was built: bugs, debt, performance, hollow tests; correct mistakes that repeat | `/qa` | you |
 | Correct a repeating mistake by hand (`/qa` does it every pass) | `/correct` | you |
-| Cut a bloated test suite back to the tests that catch bugs | `/trim-tests` | you |
+| Purge a bloated test suite to a coverage-chosen core (about 0.3 lines of test per line of code) | `/trim-tests` | you |
 | Find structural friction worth refactoring | `/improve-codebase-architecture` | you |
 | Work at pace: change in bulk, test where it has leverage | `/chopchop` | you |
 | Have the last message re-pitched in plain words | `/wait-what` | you |

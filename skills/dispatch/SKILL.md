@@ -24,7 +24,7 @@ By default the agents run one at a time: each builds on the previous commit, so 
 
 The brief is the ticket plus these rules, verbatim, with the role names resolved to this repo's commands and paths:
 
-> - **Finished design.** The code you leave reads as if the design had always included this requirement: restructure what the change touches, delete the old way, and leave no shims, flags for the old path, duplicate paths or TODOs. Effort and time are not constraints; the proper design is always the one to build. Proper means as few pieces as the requirement needs: no abstraction, option or layer the ticket doesn't call for. Your scope is what the ticket touches; debt you see beyond it goes in your report.
+> - **Finished design.** The code you leave reads as if the design had always included this requirement: restructure what the change touches, delete the old way, and leave no shims, flags for the old path, duplicate paths or TODOs. Effort and time are not constraints; the proper design is always the one to build. Proper means as few pieces as the requirement needs: no abstraction, option or layer the ticket doesn't call for. Your scope is what the ticket touches, and nothing in it is left open: a path the feature misses, a rule the **Verify by:** names that no test runs, a guess at timing in a test. Debt you see beyond it, that was there before the ticket, goes in your report.
 > - **Too big for the ticket.** When the proper design needs more than this ticket (a groundwork refactor, a change across many callers), stop and report what the groundwork is. The coordinator turns it into its own ticket.
 > - **Tests are a cost.** Every test is code each later change reads, runs and keeps green, so the default is no new test. Write one only when the ticket's **Verify by:** asks for it, or your change adds behaviour no existing test runs (read the tests at that seam to find out). Then write one, at the seam **Verify by:** names, through the public interface, that runs the code and checks its result: a CLI command's output, a public function's return, a component's state after input. Its expected values come from the ticket or a worked example, never recomputed the way the code computes them.
 > - **Bugs and refactors.** They add no test. Reproduce a bug with a failing test, fix it, then delete the test unless it runs code no other test runs. A test that breaks while behaviour stays the same is pinned to internals: delete it, don't fix it.
@@ -38,9 +38,10 @@ The brief is the ticket plus these rules, verbatim, with the role names resolved
 Then the main thread:
 
 - reads the report, not the diff;
+- sends a fresh agent to close what the report says the ticket's own work leaves open (a path not covered, a rule untested, a limit it introduced): that is not debt, and the ticket is not committed while it is open;
 - settles a departure (see Decisions) and sends a fresh agent to finish the ticket with the answer;
 - for groundwork, writes a new ticket that blocks this one, ships it first, then sends a fresh agent back to this ticket;
-- writes the ticket's decision lines and, under `## Debt seen`, the debt the implementer saw beyond its scope (the next `/qa` picks it up), sets its status to `done` (an open `yours` line doesn't hold it back), and commits `<ticket id>: <title>`, with each map edit and its reason in the message body (and the ticket file, when tickets live in the repo).
+- writes the ticket's decision lines and, under `## Debt seen`, the debt the implementer saw that predates the ticket and lies beyond its scope (a later `/qa` may pick it up), sets its status to `done` (an open `yours` line doesn't hold it back), and commits `<ticket id>: <title>`, with each map edit and its reason in the message body (and the ticket file, when tickets live in the repo).
 
 An agent that needed far more turns than its siblings had an oversized ticket: note it for the report.
 
